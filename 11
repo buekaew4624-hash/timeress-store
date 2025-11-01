@@ -1,0 +1,386 @@
+<!-- Timeress Watch Store - Single-file SPA (HTML/CSS/JS)
+     Pages: Home, Products, Product Detail, Cart, About, Contact
+     Features: hash routing, product list, add to cart, cart summary, localStorage persistence, search, category filter
+-->
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Timeress — ร้านนาฬิกาออนไลน์</title>
+  <style>
+    :root{
+      --bg:#f5f7fb; --accent:#2b6cb0; --muted:#6b7280; --card:#ffffff;
+      --japan:#f3f6fb;
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; margin:0; background:linear-gradient(180deg,var(--japan),var(--bg)); color:#111}
+    header{background:linear-gradient(90deg, rgba(43,108,176,0.12), rgba(99,102,241,0.06)); padding:18px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#667eea);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+    nav a{margin-left:12px;text-decoration:none;color:var(--muted)}
+    nav a.active{color:var(--accent);font-weight:600}
+    main{max-width:1100px;margin:28px auto;padding:0 16px}
+    .hero{display:flex;gap:24px;align-items:center;background:var(--card);padding:28px;border-radius:16px;box-shadow:0 6px 20px rgba(16,24,40,0.06)}
+    .hero .left{flex:1}
+    .hero h1{margin:0;font-size:28px;color:var(--accent)}
+    .hero p{color:var(--muted);margin-top:8px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-top:18px}
+    .card{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(16,24,40,0.04);display:flex;flex-direction:column}
+    .thumb{height:160px;border-radius:10px;background:#eef2ff;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--muted)}
+    .meta{margin-top:12px;display:flex;justify-content:space-between;align-items:center}
+    .price{font-weight:700;color:#0f172a}
+    .btn{padding:10px 12px;border-radius:10px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+    .ghost{background:transparent;border:1px solid #e2e8f0;color:var(--muted)}
+    .filters{display:flex;gap:8px;align-items:center}
+    .search{padding:10px;border-radius:10px;border:1px solid #e6eef8;min-width:220px}
+    footer{max-width:1100px;margin:28px auto;padding:18px 16px;color:var(--muted);font-size:14px}
+    .cart-indicator{background:#fff;padding:8px 10px;border-radius:999px;border:1px solid #e2e8f0}
+    /* responsive */
+    @media (max-width:700px){.hero{flex-direction:column;text-align:center}.thumb{height:140px}}
+    /* small helpers */
+    .small{font-size:13px;color:var(--muted)}
+    .badge{background:#eef2ff;color:var(--accent);padding:6px 8px;border-radius:10px;font-weight:600}
+    .row{display:flex;gap:12px;align-items:center}
+    .product-detail{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    @media (max-width:900px){.product-detail{grid-template-columns:1fr}}
+    .qty{display:flex;gap:8px;align-items:center}
+    .input{padding:8px;border-radius:8px;border:1px solid #e6eef8}
+    .empty{padding:36px;border-radius:12px;background:linear-gradient(180deg,#fff,#fbfdff);text-align:center;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">TR</div>
+      <div>
+        <div style="font-weight:700">Timeress</div>
+        <div class="small">Modern & Classic Watches</div>
+      </div>
+    </div>
+    <nav>
+      <a href="#home" data-link>หน้าแรก</a>
+      <a href="#products" data-link>สินค้า</a>
+      <a href="#about" data-link>เกี่ยวกับเรา</a>
+      <a href="#contact" data-link>ติดต่อ</a>
+      <a href="#cart" data-link class="cart-indicator">ตะกร้า (<span id="cart-count">0</span>)</a>
+    </nav>
+  </header>
+
+  <main id="app"></main>
+
+  <footer>
+    © <span id="year"></span> Timeress — ร้านนาฬิกาออนไลน์ • ส่งทั่วประเทศ
+  </footer>
+
+  <script>
+    // Simple single-file SPA
+    const PRODUCTS = [
+      {id:1,name:'Classic Silver 38mm',category:'Classic',price:2590,img:'🕰️'},
+      {id:2,name:'Minimal Black 40mm',category:'Minimal',price:3290,img:'⌚'},
+      {id:3,name:'Sport Chrono 44mm',category:'Sport',price:4990,img:'🏁'},
+      {id:4,name:'Leather Pilot 42mm',category:'Pilot',price:3890,img:'✈️'},
+      {id:5,name:'Diver 200m 42mm',category:'Diver',price:6390,img:'🌊'},
+      {id:6,name:'Rose Gold Mesh 36mm',category:'Classic',price:4290,img:'✨'},
+      {id:7,name:'Automatic Skeleton',category:'Luxury',price:12900,img:'⚙️'},
+      {id:8,name:'Field Military 40mm',category:'Field',price:2790,img:'🛡️'},
+      {id:9,name:'Smart Hybrid 42mm',category:'Smart',price:6990,img:'📱'},
+      {id:10,name:'Vintage Day-Date',category:'Vintage',price:8590,img:'📜'},
+      {id:11,name:'Blue Sunburst 38mm',category:'Minimal',price:3190,img:'🔵'},
+      {id:12,name:'GMT Traveler 42mm',category:'Travel',price:7490,img:'🌍'},
+      {id:13,name:'Ceramic Bezel 44mm',category:'Sport',price:5990,img:'🌀'},
+      {id:14,name:'Skeleton Petite',category:'Luxury',price:10900,img:'💎'},
+      {id:15,name:'Chrono Racing',category:'Sport',price:5490,img:'🏎️'},
+      {id:16,name:'Minimal White 36mm',category:'Minimal',price:2890,img:'⚪'},
+      {id:17,name:'Gold Plated Classic',category:'Classic',price:4990,img:'🏆'},
+      {id:18,name:'Automatic Field',category:'Field',price:4590,img:'🌾'},
+      {id:19,name:'Rubber Diver 44mm',category:'Diver',price:6790,img:'🏊'},
+      {id:20,name:'Pilot GMT',category:'Pilot',price:7890,img:'🧭'},
+      {id:21,name:'Slim Dress 38mm',category:'Classic',price:2990,img:'🎩'},
+      {id:22,name:'Modern Square',category:'Modern',price:3490,img:'▢'},
+      {id:23,name:'Chrono Black Edition',category:'Sport',price:5690,img:'⚫'},
+      {id:24,name:'Mesh Silver 40mm',category:'Minimal',price:3390,img:'🔗'}
+    ];
+
+    // state
+    let state = {cart: loadCart(), query:'', category:'All'};
+
+    function saveCart(){localStorage.setItem('timeress_cart', JSON.stringify(state.cart));}
+    function loadCart(){try{const s=localStorage.getItem('timeress_cart'); return s?JSON.parse(s):[] }catch(e){return []}}
+
+    function cartCount(){return state.cart.reduce((s,i)=>s+i.qty,0)}
+
+    function format(v){return new Intl.NumberFormat('th-TH',{style:'currency',currency:'THB'}).format(v)}
+
+    // Router
+    function route(){
+      const hash = location.hash || '#home';
+      const app = document.getElementById('app');
+      document.querySelectorAll('[data-link]').forEach(a => a.classList.toggle('active', a.getAttribute('href')===hash));
+      if(hash.startsWith('#products')) renderProducts(app);
+      else if(hash.startsWith('#product')) renderProductDetail(app, new URLSearchParams(hash.split('?')[1]).get('id'));
+      else if(hash==='#cart') renderCart(app);
+      else if(hash==='#about') renderAbout(app);
+      else if(hash==='#contact') renderContact(app);
+      else renderHome(app);
+      document.getElementById('cart-count').textContent = cartCount();
+    }
+
+    // Templates
+    function renderHome(el){el.innerHTML = `
+      <section class="hero">
+        <div class="left">
+          <h1>ยินดีต้อนรับสู่ Timeress</h1>
+          <p>คัดสรรนาฬิกาคุณภาพตั้งแต่สไตล์มินิมอล จนถึงสปอร์ต — ส่งทั่วไทย พร้อมรับประกัน</p>
+          <div style="margin-top:12px" class="row">
+            <a href="#products" class="btn">ดูสินค้า</a>
+            <a href="#about" class="btn ghost">เกี่ยวกับเรา</a>
+          </div>
+        </div>
+        <div class="right">
+          <div style="width:300px;height:200px;border-radius:12px;background:linear-gradient(135deg,#eef2ff,#fff);display:flex;align-items:center;justify-content:center;flex-direction:column">
+            <div style="font-weight:700;color:var(--accent);font-size:20px">โปรโมชั่น</div>
+            <div class="small">ลดสูงสุด 20% เฉพาะรุ่นที่ร่วมรายการ</div>
+          </div>
+        </div>
+      </section>
+      <section style="margin-top:18px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:700">สินค้าแนะนำ</div>
+          <a href="#products" class="small">ดูทั้งหมด →</a>
+        </div>
+        <div class="grid" id="featured"></div>
+      </section>
+    `;
+    // render first 6
+    const featured = document.getElementById('featured');
+    PRODUCTS.slice(0,6).forEach(p => featured.appendChild(productCard(p)));
+    }
+
+    function productCard(p){
+      const card = document.createElement('div'); card.className='card';
+      card.innerHTML = `
+        <div class="thumb">${p.img} <div style="font-size:12px;margin-left:8px">${p.name}</div></div>
+        <div class="meta">
+          <div>
+            <div style="font-weight:700">${p.name}</div>
+            <div class="small">${p.category}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="price">${format(p.price)}</div>
+            <div style="margin-top:8px" class="row">
+              <button class="btn" onclick="location.hash='#product?id=${p.id}'">ดู</button>
+              <button class="btn ghost" onclick="addToCart(${p.id},1)">+ตะกร้า</button>
+            </div>
+          </div>
+        </div>`;
+      return card;
+    }
+
+    function renderProducts(el){
+      el.innerHTML = `
+        <section>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:700">สินค้าทั้งหมด</div>
+            <div class="row filters">
+              <input id="search" class="search" placeholder="ค้นหาชื่อรุ่น หรือหมวด" />
+              <select id="category" class="input">
+                <option>All</option>
+                ${[...new Set(PRODUCTS.map(p=>p.category))].map(c=>`<option>${c}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div id="product-grid" class="grid" style="margin-top:12px"></div>
+        </section>
+      `;
+      const grid = document.getElementById('product-grid');
+      const search = document.getElementById('search');
+      const category = document.getElementById('category');
+      search.addEventListener('input', ()=>{state.query=search.value; state.category=category.value; refreshGrid()});
+      category.addEventListener('change', ()=>{state.category=category.value; refreshGrid()});
+      // initial
+      refreshGrid();
+      function refreshGrid(){
+        grid.innerHTML='';
+        let list = PRODUCTS.filter(p=> p.name.toLowerCase().includes((state.query||'').toLowerCase()));
+        if(state.category && state.category!=='All') list = list.filter(p=>p.category===state.category);
+        if(list.length===0){grid.innerHTML='<div class="empty">ไม่พบสินค้า</div>';return}
+        list.forEach(p=>grid.appendChild(productCard(p)));
+      }
+    }
+
+    function renderProductDetail(el,id){
+      const p = PRODUCTS.find(x=>String(x.id)===String(id)) || PRODUCTS[0];
+      el.innerHTML=`
+        <section>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <div style="font-weight:700">รายละเอียดสินค้า</div>
+            <div class="small">รหัสสินค้า: ${p.id}</div>
+          </div>
+          <div class="product-detail">
+            <div style="background:linear-gradient(180deg,#fff,#f8fbff);padding:18px;border-radius:12px">
+              <div style="height:320px;border-radius:10px;background:#eef2ff;display:flex;align-items:center;justify-content:center;font-size:48px">${p.img}</div>
+            </div>
+            <div>
+              <h2 style="margin:0">${p.name}</h2>
+              <div class="small">หมวด: ${p.category}</div>
+              <div style="margin-top:12px;font-size:22px;font-weight:800">${format(p.price)}</div>
+              <p class="small" style="margin-top:10px;color:var(--muted)">รายละเอียดสั้น ๆ ของสินค้า: นาฬิกาคุณภาพ วัสดุแข็งแรง รับประกัน 1 ปี</p>
+              <div style="margin-top:16px" class="row">
+                <div class="qty">
+                  <button class="btn ghost" onclick="changeQty(-1, ${p.id})">-</button>
+                  <input id="qty-input" class="input" type="number" value="1" min="1" style="width:60px;text-align:center" />
+                  <button class="btn" onclick="changeQty(1, ${p.id})">+</button>
+                </div>
+                <button class="btn" style="margin-left:12px" onclick="addToCart(${p.id}, parseInt(document.getElementById('qty-input').value))">เพิ่มลงตะกร้า</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function changeQty(delta, id){
+      const el = document.getElementById('qty-input');
+      if(!el) return; el.value = Math.max(1, parseInt(el.value||1) + delta);
+    }
+
+    // Cart
+    function addToCart(id, qty){
+      const p = PRODUCTS.find(x=>x.id===id); if(!p) return;
+      const item = state.cart.find(i=>i.id===id);
+      if(item) item.qty += qty; else state.cart.push({id: p.id, name: p.name, price: p.price, qty});
+      saveCart();
+      document.getElementById('cart-count').textContent = cartCount();
+      alert(`${p.name} ถูกเพิ่มลงตะกร้า (${qty})`);
+    }
+
+    function renderCart(el){
+      el.innerHTML = `
+        <section>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <div style="font-weight:700">ตะกร้าสินค้า</div>
+            <div class="small">ตรวจสอบรายการก่อนชำระเงิน</div>
+          </div>
+          <div id="cart-area"></div>
+        </section>
+      `;
+      updateCartArea();
+    }
+
+    function updateCartArea(){
+      const area = document.getElementById('cart-area');
+      if(!area) return;
+      if(state.cart.length===0){area.innerHTML='<div class="empty">ตะกร้าว่าง — เลือกสินค้าจากหน้าสินค้า</div>'; return}
+      let html = '<div style="display:flex;flex-direction:column;gap:12px">';
+      state.cart.forEach((it,idx)=>{
+        html += `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:10px;background:var(--card)">
+            <div>
+              <div style="font-weight:700">${it.name}</div>
+              <div class="small">ราคา ${format(it.price)} • รหัส ${it.id}</div>
+            </div>
+            <div style="text-align:right">
+              <div class="small">จำนวน</div>
+              <div class="row" style="justify-content:flex-end;margin-top:6px">
+                <button class="btn ghost" onclick="changeCartQty(${it.id}, -1)">-</button>
+                <div style="padding:8px 12px;border-radius:8px;border:1px solid #eef2ff;margin:0 8px">${it.qty}</div>
+                <button class="btn" onclick="changeCartQty(${it.id}, 1)">+</button>
+                <button class="btn ghost" style="margin-left:10px" onclick="removeCart(${it.id})">ลบ</button>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+      const subtotal = state.cart.reduce((s,i)=>s + i.price * i.qty,0);
+      html += `</div>
+        <div style="margin-top:12px;padding:16px;border-radius:12px;background:#fff;display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="small">ยอดรวม</div>
+            <div style="font-weight:800;font-size:18px">${format(subtotal)}</div>
+            <div class="small">(รวมค่าจัดส่งยังไม่รวม)</div>
+          </div>
+          <div>
+            <button class="btn" onclick="checkout()">ไปชำระเงิน</button>
+            <button class="btn ghost" style="margin-left:8px" onclick="clearCart()">ล้างตะกร้า</button>
+          </div>
+        </div>
+      `;
+      area.innerHTML = html;
+    }
+
+    function changeCartQty(id, delta){
+      const it = state.cart.find(i=>i.id===id); if(!it) return; it.qty = Math.max(0, it.qty + delta); if(it.qty===0) state.cart = state.cart.filter(x=>x.id!==id); saveCart(); updateCartArea(); document.getElementById('cart-count').textContent = cartCount();}
+    function removeCart(id){ state.cart = state.cart.filter(i=>i.id!==id); saveCart(); updateCartArea(); document.getElementById('cart-count').textContent = cartCount(); }
+    function clearCart(){ if(confirm('ลบรายการทั้งหมดในตะกร้าหรือไม่?')){ state.cart=[]; saveCart(); updateCartArea(); document.getElementById('cart-count').textContent = 0; }}
+
+    function checkout(){
+      const subtotal = state.cart.reduce((s,i)=>s + i.price * i.qty,0);
+      const app = document.getElementById('app');
+      app.innerHTML = `
+        <section>
+          <div style="font-weight:700;margin-bottom:8px">แบบฟอร์มชำระเงิน</div>
+          <div style="display:grid;grid-template-columns:1fr 360px;gap:18px">
+            <div>
+              <label class="small">ชื่อ-นามสกุล</label>
+              <input id="name" class="input" />
+              <label class="small" style="margin-top:8px">ที่อยู่จัดส่ง</label>
+              <textarea id="address" class="input" style="min-height:120px"></textarea>
+              <label class="small" style="margin-top:8px">เบอร์โทร</label>
+              <input id="phone" class="input" />
+              <div style="margin-top:12px">
+                <button class="btn" onclick="placeOrder()">สั่งซื้อและชำระเงิน</button>
+                <button class="btn ghost" style="margin-left:8px" onclick="location.hash='#cart'">ย้อนกลับ</button>
+              </div>
+            </div>
+            <div style="padding:12px;border-radius:12px;background:#fff">
+              <div style="font-weight:700">สรุปคำสั่งซื้อ</div>
+              <div class="small">รายการ ${state.cart.length} รายการ</div>
+              <div style="margin-top:8px;font-weight:800;font-size:18px">${format(subtotal)}</div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function placeOrder(){
+      const name = document.getElementById('name').value.trim();
+      const address = document.getElementById('address').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      if(!name || !address || !phone){alert('กรุณากรอกข้อมูลให้ครบ'); return}
+      // In a real app, send to server. Here we simulate success and clear cart.
+      const orderId = 'TMR'+Math.floor(Math.random()*900000+100000);
+      alert(`สั่งซื้อสำเร็จ! หมายเลขคำสั่งซื้อ: ${orderId}`);
+      state.cart=[]; saveCart(); location.hash='#home'; document.getElementById('cart-count').textContent = 0;
+    }
+
+    function renderAbout(el){
+      el.innerHTML = `
+        <section>
+          <div style="font-weight:700">เกี่ยวกับเรา</div>
+          <p class="small" style="margin-top:8px">Timeress ก่อตั้งเพื่อรวบรวมนาฬิกาคุณภาพ ทั้งสวยงามและใช้งานได้จริง — คัดสรรแบรนด์และรุ่นที่คุ้มค่า พร้อมบริการหลังการขาย</p>
+        </section>
+      `;
+    }
+    function renderContact(el){
+      el.innerHTML = `
+        <section>
+          <div style="font-weight:700">ติดต่อเรา</div>
+          <div class="small" style="margin-top:8px">อีเมล: support@timeress.example • โทร: 02-000-0000</div>
+          <div style="margin-top:12px">
+            <label class="small">ข้อความ</label>
+            <textarea id="msg" class="input" style="min-height:120px"></textarea>
+            <div style="margin-top:8px"><button class="btn" onclick="sendMsg()">ส่งข้อความ</button></div>
+          </div>
+        </section>
+      `;
+    }
+    function sendMsg(){ const m=document.getElementById('msg').value.trim(); if(!m){alert('ใส่ข้อความก่อนส่ง');return} alert('ส่งแล้ว ขอบคุณที่ติดต่อเรา'); document.getElementById('msg').value=''; }
+
+    // init
+    document.getElementById('year').textContent = new Date().getFullYear();
+    window.addEventListener('hashchange', route);
+    window.addEventListener('load', route);
+  </script>
+</body>
+</html>
